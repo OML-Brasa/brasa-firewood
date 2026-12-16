@@ -10,8 +10,12 @@ import type { ContactContent } from "@/lib/contactContent";
 const wrap = "mx-auto w-full max-w-[1440px] px-6 md:px-20";
 const sectionTitle = "font-heading text-[28px] md:text-[36px] font-extrabold leading-[1.14] tracking-[-0.015em] text-charcoal-800";
 
-// Elfsight Contact Form | Brasa Contact Form
-const CONTACT_FORM_WIDGET = "a07088e2-f157-4b92-b31c-f8d3f82fdb59";
+// Elfsight contact forms, one per locale:
+// en → "Brasa Contact Form", es → "Brasa Cotizacion Puerto Rico"
+const CONTACT_FORM_WIDGET = {
+  en: "a07088e2-f157-4b92-b31c-f8d3f82fdb59",
+  es: "923fdd75-0d33-44c3-82b6-7cdbf528648d",
+} as const;
 
 export function ContactClient({ content, heroImage }: { content: ContactContent; heroImage?: string | null }) {
   const locale = useLocale();
@@ -40,10 +44,11 @@ export function ContactClient({ content, heroImage }: { content: ContactContent;
         <div className={`${wrap} grid gap-12 py-16 lg:grid-cols-2`}>
           {/* Form */}
           <div className="flex flex-col gap-6">
-            {/* Elfsight "Brasa Contact Form" widget — it renders its own title, so
-                there's no heading here. platform.js is loaded site-wide by
-                ElfsightWidgets (root layout), so only the container is needed. */}
-            <div className={`elfsight-app-${CONTACT_FORM_WIDGET}`} data-elfsight-app-lazy />
+            {/* Elfsight contact form widget (per locale) — it renders its own title,
+                so there's no heading here. platform.js is loaded site-wide by
+                ElfsightWidgets (root layout), so only the container is needed.
+                Keyed by locale so the container remounts if the locale changes. */}
+            <div key={locale} className={`elfsight-app-${CONTACT_FORM_WIDGET[locale]}`} data-elfsight-app-lazy />
           </div>
 
           {/* Details */}
