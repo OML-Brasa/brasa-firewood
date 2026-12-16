@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 
 import { I18nLink } from "@/components/I18nLink";
 import { useLocale } from "@/components/LocaleProvider";
-import { addToCart, getPromo, money, PROMO_CODES, removeFromCart, setPromo, updateQty, useCart } from "@/lib/cart";
+import { trackEcommerceEvent } from "@/lib/analytics";
+import { addToCart, getPromo, money, PROMO_CODES, removeFromCart, setPromo, toEcommerceItem, updateQty, useCart } from "@/lib/cart";
 import type { TrustBadge } from "@/lib/checkoutDefaults";
 import type { AccessoryProduct } from "@/lib/productDefaults";
 import { checkoutUI } from "@/i18n/checkout";
@@ -180,7 +181,7 @@ export function CartClient({ accessories, trustBadges }: { accessories: Accessor
                 <span className="font-heading text-[20px] font-extrabold text-charcoal-800">{t.estimatedSubtotal}</span>
                 <span className="font-heading text-[24px] font-extrabold text-charcoal-800">{money(total)}</span>
               </div>
-              <I18nLink href="/checkout" className="rounded bg-copper-500 py-4 text-center text-[14px] font-bold uppercase tracking-[0.03em] text-white transition-colors hover:bg-copper-600">{t.proceedToCheckout}</I18nLink>
+              <I18nLink href="/checkout" onClick={() => trackEcommerceEvent("begin_checkout", items.map(toEcommerceItem), total)} className="rounded bg-copper-500 py-4 text-center text-[14px] font-bold uppercase tracking-[0.03em] text-white transition-colors hover:bg-copper-600">{t.proceedToCheckout}</I18nLink>
               <div className="flex items-start gap-2 text-[12px] text-charcoal-500">
                 <Truck size={14} className="mt-0.5 shrink-0" />
                 {t.freightNoteCart}

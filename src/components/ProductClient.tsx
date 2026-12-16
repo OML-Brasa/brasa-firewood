@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { I18nLink } from "@/components/I18nLink";
 import { useLocale } from "@/components/LocaleProvider";
 import { ui } from "@/i18n/ui";
+import { trackEcommerceEvent } from "@/lib/analytics";
 import { addToCart, money } from "@/lib/cart";
 import { ovens as collection, type AccessoryProduct, type Oven } from "@/lib/productDefaults";
 import { useRecentlyViewed } from "@/lib/recentlyViewed";
@@ -67,6 +68,19 @@ export function ProductClient({
     oven.variants.find((v) => v.size === size && v.finish === finish) ??
     oven.variants.find((v) => v.size === size) ??
     oven.variants[0];
+
+  // view_item: once per product, with the variant selected on load. Switching
+  // size/finish isn't a new view. The ref also guards against effect re-runs.
+  const viewedSlug = useRef<string | null>(null);
+  useEffect(() => {
+    if (viewedSlug.current === oven.slug) return;
+    viewedSlug.current = oven.slug;
+    trackEcommerceEvent(
+      "view_item",
+      [{ item_id: oven.slug, item_name: oven.name, item_variant: `${variant.size} / ${variant.finish}`, price: variant.price, quantity: 1 }],
+      variant.price
+    );
+  }, [oven.slug, oven.name, variant]);
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const minPrice = Math.min(...oven.variants.map((v) => v.price));
@@ -157,6 +171,8 @@ export function ProductClient({
       id: `${oven.slug}:${variant.size}:${variant.finish}`,
       slug: oven.slug,
       name: `${oven.name} ${variant.size} — ${variant.finish}`,
+      productName: oven.name,
+      variant: `${variant.size} / ${variant.finish}`,
       desc: `${variant.size} · ${variant.finish}${variant.base ? ` · ${variant.base}` : ""}`,
       price: variant.price,
       image: variant.image ?? "",

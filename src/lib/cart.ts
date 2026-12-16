@@ -2,10 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 
+import { trackEcommerceEvent, type EcommerceItem } from "@/lib/analytics";
+
 export type CartItem = {
   id: string;
   slug?: string;
   name: string;
+  /** Product name and variant on their own, for analytics (`name` combines them for ovens). */
+  productName?: string;
+  variant?: string;
   desc: string;
   price: number;
   image: string;
@@ -15,6 +20,7 @@ export type CartItem = {
 const CART_KEY = "brasa:cart";
 const ORDER_KEY = "brasa:lastOrder";
 const PROMO_KEY = "brasa:promo";
+const UNTRACKED_ORDER_KEY = "brasa:untrackedOrder";
 
 /** Intro promo codes → fractional discount off the subtotal. */
 export const PROMO_CODES: Record<string, number> = { BRASA10: 0.1, BRASA15: 0.15 };
@@ -98,6 +104,15 @@ function write(items: CartItem[]) {
   listeners.forEach((l) => l());
 }
 
+/** Cart line → GA4 item. Uses the product slug as the ID so it matches view_item. */
+export const toEcommerceItem = (i: CartItem): EcommerceItem => ({
+  item_id: i.slug ?? i.id,
+  item_name: i.productName ?? i.name,
+  ...(i.variant && { item_variant: i.variant }),
+  price: i.price,
+  quantity: i.qty,
+});
+
 // ---- mutations ----
 export function addToCart(item: Omit<CartItem, "qty"> & { qty?: number }) {
   const items = getSnapshot().slice();
@@ -105,6 +120,10 @@ export function addToCart(item: Omit<CartItem, "qty"> & { qty?: number }) {
   if (idx >= 0) items[idx] = { ...items[idx], qty: items[idx].qty + (item.qty ?? 1) };
   else items.push({ ...item, qty: item.qty ?? 1 });
   write(items);
+
+  // Every add-to-cart button goes through here, so this covers all of them.
+  const added = { ...item, qty: item.qty ?? 1 };
+  trackEcommerceEvent("add_to_cart", [toEcommerceItem(added)], added.price * added.qty);
 }
 
 export function updateQty(id: string, qty: number) {
@@ -141,20 +160,38 @@ export type PlacedOrder = {
   total: number; // estimated subtotal after discount; shipping quoted separately
 };
 
+/** e.g. BRS-2026-4829173056 — 10 random digits, so repeats are vanishingly unlikely. */
 export function generateOrderNo() {
   const year = new Date().getFullYear();
-  const n = Math.floor(1000 + Math.random() * 9000);
+  const n = Math.floor(1e9 + Math.random() * 9e9);
   return `BRS-${year}-${n}`;
 }
 
 export function placeOrder(order: PlacedOrder) {
   try {
     localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+    localStorage.setItem(UNTRACKED_ORDER_KEY, order.orderNo);
   } catch {
     /* ignore */
   }
   setPromo(null);
   clearCart();
+}
+
+/**
+ * Sends generate_lead for a just-submitted quote request, once (no payment is
+ * taken at checkout, so this is a lead, not a purchase). The confirmation page
+ * reads the last order from localStorage, so without the marker set by
+ * placeOrder a refresh or later visit would count it again.
+ */
+export function trackLeadOnce(order: PlacedOrder) {
+  try {
+    if (localStorage.getItem(UNTRACKED_ORDER_KEY) !== order.orderNo) return;
+    localStorage.removeItem(UNTRACKED_ORDER_KEY);
+  } catch {
+    return;
+  }
+  trackEcommerceEvent("generate_lead", order.items.map(toEcommerceItem), order.total, order.orderNo);
 }
 
 export function getLastOrder(): PlacedOrder | null {

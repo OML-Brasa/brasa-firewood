@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { I18nLink } from "@/components/I18nLink";
 import { useLocale } from "@/components/LocaleProvider";
-import { getLastOrder, money, type PlacedOrder } from "@/lib/cart";
+import { getLastOrder, money, trackLeadOnce, type PlacedOrder } from "@/lib/cart";
 import type { WhatsNextStep } from "@/lib/checkoutDefaults";
 import { checkoutUI } from "@/i18n/checkout";
 
@@ -32,6 +32,7 @@ export function OrderConfirmedClient({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrder(o);
     setMounted(true);
+    if (o) trackLeadOnce(o);
   }, []);
 
   if (!mounted) return <div className="min-h-[420px]" />;
