@@ -23,7 +23,7 @@ const PROMO_KEY = "brasa:promo";
 const UNTRACKED_ORDER_KEY = "brasa:untrackedOrder";
 
 /** Intro promo codes → fractional discount off the subtotal. */
-export const PROMO_CODES: Record<string, number> = { BRASA5: 0.05, BRASA10: 0.1 };
+export const PROMO_CODES: Record<string, number> = { WELCOME5: 0.05, BRASA10: 0.1 };
 
 export function getPromo(): { code: string; rate: number } | null {
   try {

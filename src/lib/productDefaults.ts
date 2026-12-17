@@ -3,7 +3,7 @@
  *
  *  Each oven line has variants — a real unit per size/finish, with its own
  *  price and photo. Prices are the FULL regular prices; discounts are applied
- *  at checkout via promo codes (BRASA5 / BRASA10). Used as the code fallback
+ *  at checkout via promo codes (WELCOME5 / BRASA10). Used as the code fallback
  *  when a Sanity `product` document is missing. */
 import catalog from "@/content/catalog.json";
 
